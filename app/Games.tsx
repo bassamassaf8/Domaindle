@@ -6,7 +6,7 @@ import games from "./games.json";
 type Game = (typeof games)[number];
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); // must match scripts/previews.mjs
-const categories = ["All", ...Array.from(new Set(games.map((g) => g.category))).sort()];
+const categories = ["All", "Favorites", ...Array.from(new Set(games.map((g) => g.category))).sort()];
 const FAVORITES_KEY = "domaindle:favorites";
 
 export default function Games() {
@@ -33,17 +33,8 @@ export default function Games() {
   const q = query.trim().toLowerCase();
   const shown = games.filter(
     (g) =>
-      (category === "All" || g.category === category) &&
+      (category === "All" || (category === "Favorites" ? favorites.includes(g.name) : g.category === category)) &&
       `${g.name} ${g.category} ${g.description}`.toLowerCase().includes(q)
-  );
-  const shownFavorites = shown.filter((g) => favorites.includes(g.name));
-
-  const grid = (list: Game[]) => (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {list.map((g) => (
-        <Card key={g.url} game={g} starred={favorites.includes(g.name)} onStar={() => toggleFavorite(g.name)} />
-      ))}
-    </div>
   );
 
   return (
@@ -76,20 +67,20 @@ export default function Games() {
       </div>
 
       {shown.length === 0 && (
-        <p className="py-20 text-center text-neutral-500">No games match &ldquo;{query}&rdquo;.</p>
+        <p className="py-20 text-center text-neutral-500">
+          {category === "Favorites" && favorites.length === 0 ? (
+            "No favorites yet. Tap the star on any game to save it here."
+          ) : (
+            <>No games match &ldquo;{query}&rdquo;.</>
+          )}
+        </p>
       )}
 
-      {shownFavorites.length > 0 && (
-        <section className="mb-14">
-          <h2 className="mb-5 font-serif text-3xl">Favorites</h2>
-          {grid(shownFavorites)}
-        </section>
-      )}
-
-      <section>
-        {shownFavorites.length > 0 && <h2 className="mb-5 font-serif text-3xl">All games</h2>}
-        {grid(shown)}
-      </section>
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {shown.map((g) => (
+          <Card key={g.url} game={g} starred={favorites.includes(g.name)} onStar={() => toggleFavorite(g.name)} />
+        ))}
+      </div>
     </>
   );
 }
@@ -111,7 +102,7 @@ function Card({ game: g, starred, onStar }: { game: Game; starred: boolean; onSt
         </div>
         <div className="p-4">
           <div className="flex items-baseline justify-between gap-3">
-            <h3 className="font-medium">{g.name}</h3>
+            <h2 className="font-medium">{g.name}</h2>
             <span className="shrink-0 text-xs text-neutral-400">{g.category}</span>
           </div>
           <p className="mt-1.5 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">{g.description}</p>
